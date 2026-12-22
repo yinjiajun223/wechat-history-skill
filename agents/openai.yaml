@@ -1,0 +1,4 @@
+interface:
+  display_name: "微信记录分析"
+  short_description: "本地查询私聊与群聊，统计活跃时段和趋势，按需生成匿名互动报告"
+  default_prompt: "用 $wechat-history 统计我指定的微信记录，先只展示统计数据。"

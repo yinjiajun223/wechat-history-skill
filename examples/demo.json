@@ -1,0 +1,9 @@
+{
+  "chat": "演示群",
+  "is_group": true,
+  "messages": [
+    {"time":"2026-01-01 08:30","sender_id":"a","sender":"小甲","content":"小乙，明天去公园吗？"},
+    {"time":"2026-01-01 08:35","sender_id":"b","sender":"小乙","content":"好，九点在公园门口见。"},
+    {"time":"2026-01-02 08:00","sender_id":"c","sender":"小丙","content":"我带水。"}
+  ]
+}
