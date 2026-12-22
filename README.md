@@ -57,7 +57,17 @@ python -X utf8 scripts/history.py --file examples/demo.json --chat 演示群 --s
 python -X utf8 scripts/history.py --chat "读书小组" --since 2026-01-01 --until 2026-01-31 --keyword "书单" --limit 500 --offset 0
 ```
 
-程序只调用 history。返回会话名或标识不符合预期、时间越界、超时或格式不支持时停止。外部 CLI 返回的昵称只是线索，不能保证区分重名。仅通过合成数据测试接口，未在真实账户或所有平台上验证上游程序。
+程序只调用 history。返回会话名或标识不符合预期、时间越界、超时或格式不支持时停止。外部 CLI 返回的昵称只是线索，不能保证区分重名。
+
+### Windows 实机验证
+
+在一套已获授权的 Windows 微信环境中，使用 v1.0.0 发行包和独立安装的 [TheRaptors/wechat-cli 0.2.6](https://github.com/TheRaptors/wechat-cli/tree/6770e1e0c0847e193fb3e3b22e4cd6b93de9aacc) 完成只读联调。下列检查均通过。
+
+- CLI 检测、私聊和群聊查询、跨日筛选、关键词匹配、分页及无匹配结果处理。
+- 离线 HTML 统计报告生成。默认输出未包含聊天正文，未确认授权时，脚本拒绝了正文摘录请求。
+- 对私聊样本逐条独立核对，消息时间与发送者归属均与本地记录一致。此项为测试时的独立核对，日常查询仍不能仅凭昵称认定身份。
+
+实机验证与自动化 CI 分开进行。该结果仅覆盖上述 Windows 环境和版本组合。macOS、Linux 的真实微信查询以及 AI 宿主集成尚未实测。
 
 ## 4. 文件格式与统计口径
 

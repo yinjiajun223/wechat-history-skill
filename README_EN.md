@@ -25,7 +25,17 @@ Expect three records over two days. Open demo.html locally for sender, month and
 
 Use one UTF-8 CSV or JSON file per conversation. See [sample](examples/demo.json). An array of objects also works. Required fields are time (local YYYY-MM-DD HH:MM with optional seconds) and content. Optional fields are chat, sender and string sender_id. Use --self-id only for a confirmed ID. Nickname labels may collide. Unknown authors remain unverified. Do not combine aliases across pages.
 
-Alternatively omit --file to call a separately installed, trusted, authorized [TheRaptors-style CLI](https://github.com/TheRaptors/wechat-cli) via PATH. Check `wechat-cli history --help` for --format json, --start-time, --end-time, --limit and --offset. Use an exact name or unique ID. The adapter targets the 0.2.6 source interface, not wx, and rejects shell wrappers on Windows. Detection checks presence only. CLI operation on real accounts and host integration are unverified. This skill does not initialize accounts, access keys or bundle third-party software.
+Alternatively omit --file to call a separately installed, trusted, authorized [TheRaptors-style CLI](https://github.com/TheRaptors/wechat-cli) via PATH. Check `wechat-cli history --help` for --format json, --start-time, --end-time, --limit and --offset. Use an exact name or unique ID. The adapter targets the 0.2.6 source interface, not wx, and rejects shell wrappers on Windows. Detection checks presence only. This skill does not initialize accounts, access keys or bundle third-party software.
+
+### Windows integration test
+
+The v1.0.0 release package passed a read-only test in one authorized Windows WeChat environment with a separate installation of [TheRaptors/wechat-cli 0.2.6](https://github.com/TheRaptors/wechat-cli/tree/6770e1e0c0847e193fb3e3b22e4cd6b93de9aacc).
+
+- CLI detection, private and group queries, multi-day filtering, keyword matching, pagination and empty results worked as expected.
+- The skill generated an offline HTML report. Default output omitted message bodies, and the script rejected an excerpt request without explicit consent.
+- An independent check of each sampled private message confirmed that its timestamp and sender attribution matched the local record. This cross-check was specific to the test. Display names alone cannot establish identity in normal use.
+
+This manual test is separate from CI and covers only the Windows setup and versions above. Live WeChat queries on macOS and Linux and AI host integration remain untested.
 
 Dates are inclusive. --limit defaults to 500, --offset skips recent rows. CLI filtering by --keyword occurs after pagination, file filtering before pagination. If more_possible, advance by limit. Treat partial as incomplete. File mode reads the whole file into memory. Check format, paths, date range, permissions or upstream setup on failure. The CLI times out after 120 seconds.
 
