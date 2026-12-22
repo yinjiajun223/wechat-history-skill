@@ -12,6 +12,22 @@ Windows、macOS、Linux 均使用相同脚本。安装 Python 3.10 或更新版�
 
 **已有同名技能时请停止，避免覆盖或加载两份。** 以下方式任选其一。
 
+### 通过 npm / npx 安装（推荐）
+
+安装 Node.js 和 npm 后，按宿主选择一条命令。请先检查同名技能，尤其是自定义版本。下方 -y 跳过安装器确认，可能覆盖已有文件，想逐步确认可去掉 -y。
+
+```sh
+# Codex
+npx skills@1.12.1 add yinjiajun223/wechat-history-skill -g -a codex --skill wechat-history --copy -y
+
+# Claude Code
+npx skills@1.12.1 add yinjiajun223/wechat-history-skill -g -a claude-code --skill wechat-history --copy -y
+```
+
+npx 运行 [Vercel Skills](https://github.com/vercel-labs/skills) 安装器，从 GitHub 默认分支复制技能到个人目录。1.12.1 是安装器版本。仍需 Python，查询本机微信还需独立配置外部 CLI。安装后重新打开会话。要固定技能版本，请使用下方 ZIP 或 Git 方式。
+
+### 其他安装方式
+
 | 方式 | 操作 |
 |---|---|
 | ZIP | 在 [Releases](https://github.com/yinjiajun223/wechat-history-skill/releases/latest) 下载 wechat-history-v1.0.0.zip，校验 SHA256SUMS.txt，解压后将 wechat-history 文件夹放入下方技能目录 |

@@ -6,7 +6,25 @@ Analyze one authorized WeChat conversation at a time. Personal noncommercial stu
 
 ## Install
 
-Use Python 3.10+ on Windows, macOS or Linux. The core requires no third-party modules. Extract the release ZIP and place the wechat-history folder under ~/.agents/skills for Codex or ~/.claude/skills for Claude Code. Do not overwrite another skill. Alternatively clone the tag:
+Use Python 3.10+ on Windows, macOS or Linux. The core requires no third-party modules. Extract the release ZIP and place the wechat-history folder under ~/.agents/skills for Codex or ~/.claude/skills for Claude Code. Do not overwrite another skill.
+
+### Install with npm / npx
+
+With Node.js and npm installed, choose one command. Check for an existing skill first. The -y flag skips installer prompts and may overwrite files. Omit it for interactive confirmation.
+
+```sh
+# Codex
+npx skills@1.12.1 add yinjiajun223/wechat-history-skill -g -a codex --skill wechat-history --copy -y
+
+# Claude Code
+npx skills@1.12.1 add yinjiajun223/wechat-history-skill -g -a claude-code --skill wechat-history --copy -y
+```
+
+npx runs [Vercel Skills](https://github.com/vercel-labs/skills) version 1.12.1 and copies the GitHub default branch into your personal skills directory. Python is still required. Live queries also require a separately configured CLI. Start a fresh session. For a pinned skill version, use the release ZIP or Git.
+
+### Install with Git
+
+Alternatively clone the tag:
 
 ```sh
 git clone --depth 1 --branch v1.0.0 https://github.com/yinjiajun223/wechat-history-skill.git "$HOME/.agents/skills/wechat-history"
