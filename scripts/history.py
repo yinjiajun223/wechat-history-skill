@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 UNKNOWN = "unverified"
+MAX_ROWS = 200000
 
 
 class RequestError(ValueError):
@@ -135,7 +136,8 @@ def read(args):
 def summarize(args):
     data, names, group, partial, more, scanned = read(args)
     aliases, people, months, hours = {}, collections.Counter(), collections.Counter(), [0]*24
-    turns, previous, excerpts = 0, None, []
+    turns, previous = 0, None
+    excerpts = collections.deque(maxlen=args.excerpts) if args.excerpts else None
     for stamp, sender, content, stable in data:
         if not sender:
             who = UNKNOWN
@@ -151,15 +153,15 @@ def summarize(args):
         previous = who
         months[stamp.strftime("%Y-%m")] += 1
         hours[stamp.hour] += 1
-        if args.excerpts:
+        if excerpts is not None:
             excerpts.append(dict(time=stamp.isoformat(" ", "minutes"), sender=who,
                                  content=redact(content, names)[:500]))
     result = dict(count=len(data), rows_read=scanned, partial=partial, more_possible=more,
                   group=group if isinstance(group, bool) else None,
                   active_days=len({r[0].date() for r in data}), senders=people,
                   adjacent_sender_changes=turns, months=months, hours=hours)
-    if args.excerpts:
-        result["redacted_excerpts"] = excerpts[-args.excerpts:]
+    if excerpts is not None:
+        result["redacted_excerpts"] = list(excerpts)
     return result
 
 
@@ -208,10 +210,10 @@ def main():
             "Specify --chat, --since and --until.")
     for day in [args.since, args.until]:
         require(dt.date.fromisoformat(day).isoformat() == day, "Use YYYY-MM-DD.")
-    require(args.since <= args.until and 0 < args.limit <= 200000 and args.offset >= 0,
+    require(args.since <= args.until and 0 < args.limit <= MAX_ROWS and args.offset >= 0,
             "Invalid range, limit or offset.")
-    require(0 <= args.excerpts <= 100 and (not args.excerpts or args.consent),
-            "Content requires explicit consent and 1-100 excerpts.")
+    require(0 <= args.excerpts <= MAX_ROWS and (not args.excerpts or args.consent),
+            "Content requires explicit consent and 1-200000 excerpts.")
     result = summarize(args)
     if args.report:
         report(result, args.report)
