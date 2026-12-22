@@ -15,14 +15,18 @@ import sys
 UNKNOWN = "unverified"
 
 
+class RequestError(ValueError):
+    """Only fixed messages without private values may be shown to the caller."""
+
+
 def require(ok, reason):
     if not ok:
-        raise ValueError(reason)
+        raise RequestError(reason)
 
 
 def cli_command():
     path = shutil.which("wechat-cli")
-    if not path or Path(path).suffix.lower() in (".bat", ".cmd"):
+    if not path or Path(path).suffix.lower() in (".bat", ".cmd", ".ps1"):
         return None
     if Path(path).resolve().parent == Path.cwd().resolve():
         return None
@@ -101,6 +105,10 @@ def read(args):
                 "CLI page does not match request.")
     data = []
     names = {args.chat, *args.mask}
+    if isinstance(payload, dict):
+        for field in ("chat", "username"):
+            if isinstance(payload.get(field), str):
+                names.add(payload[field])
     for row in rows:
         if isinstance(row, dict):
             require(row.get("chat", args.chat) == args.chat, "Mixed chat input.")
@@ -214,6 +222,8 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         main()
+    except RequestError as exc:
+        sys.exit(str(exc))
     except (OSError, subprocess.SubprocessError, UnicodeError, csv.Error, json.JSONDecodeError):
         sys.exit("Local read, report write or CLI failed. Check input, permissions and timeout.")
     except (ValueError, TypeError, OverflowError):

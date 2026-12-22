@@ -23,6 +23,24 @@ def run(*args, path=DEMO, ok=True):
 
 
 class TestHistory(unittest.TestCase):
+    def test_partial_cli_and_identity(self):
+        payload = {"chat": "Demo", "username": "unique", "offset": 0,
+                   "messages": ["[2026-01-01 10:00] Sam: Demo asks Sam"],
+                   "failures": ["private failure"]}
+        with patch.object(history, "external", return_value=payload), \
+                patch.object(history, "cli_command", return_value="wechat-cli"):
+            args = history.argparse.Namespace(file=None, chat="unique", mask=[],
+                since="2026-01-01", until="2026-01-02", limit=1, offset=0,
+                self_id="Sam", keyword=None, excerpts=1)
+            result = history.summarize(args)
+            self.assertTrue(result["partial"] and result["more_possible"])
+            self.assertEqual(result["senders"], {"label1": 1})
+            for value in ["private failure", "Sam", "Demo"]:
+                self.assertNotIn(value, str(result))
+            args.until = "2025-12-31"
+            with self.assertRaises(history.RequestError):
+                history.summarize(args)
+
     def test_default(self):
         result = run("--self-id", "a")
         self.assertEqual(result["senders"]["self"], 1)

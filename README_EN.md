@@ -1,0 +1,38 @@
+# wechat-history-skill
+
+[中文](README.md) · [Release](https://github.com/yinjiajun223/wechat-history-skill/releases/latest) · [License](LICENSE) · [Credits](THIRD_PARTY_NOTICES.md)
+
+Analyze one authorized WeChat conversation at a time. Personal noncommercial study only. This is source-available software, not an OSI open-source license. No affiliation with Tencent or WeChat.
+
+## Install
+
+Use Python 3.10+ on Windows, macOS or Linux. The core requires no third-party modules. Extract the release ZIP and place the wechat-history folder under ~/.agents/skills for Codex or ~/.claude/skills for Claude Code. Do not overwrite another skill. Alternatively clone the tag:
+
+```sh
+git clone --depth 1 --branch v1.0.0 https://github.com/yinjiajun223/wechat-history-skill.git "$HOME/.agents/skills/wechat-history"
+```
+
+Start a fresh session and use `$wechat-history` or `/wechat-history`. In the installed folder run the synthetic demo, substituting python3 or py -3 where appropriate:
+
+```sh
+python -X utf8 scripts/history.py --doctor
+python -X utf8 scripts/history.py --file examples/demo.json --chat 演示群 --since 2026-01-01 --until 2026-01-02 --report demo.html
+```
+
+Expect three records over two days. Open demo.html locally for sender, month and hour charts. Reports are aggregate only, never overwritten. Remove just the installed skill directory to uninstall.
+
+## Data sources
+
+Use one UTF-8 CSV or JSON file per conversation. See [sample](examples/demo.json). An array of objects also works. Required fields are time (local YYYY-MM-DD HH:MM with optional seconds) and content. Optional fields are chat, sender and string sender_id. Use --self-id only for a confirmed ID. Nickname labels may collide. Unknown authors remain unverified. Do not combine aliases across pages.
+
+Alternatively omit --file to call a separately installed, trusted, authorized [TheRaptors-style CLI](https://github.com/TheRaptors/wechat-cli) via PATH. Check `wechat-cli history --help` for --format json, --start-time, --end-time, --limit and --offset. Use an exact name or unique ID. The adapter targets the 0.2.6 source interface, not wx, and rejects shell wrappers on Windows. Detection checks presence only. CLI operation on real accounts and host integration are unverified. This skill does not initialize accounts, access keys or bundle third-party software.
+
+Dates are inclusive. --limit defaults to 500, --offset skips recent rows. CLI filtering by --keyword occurs after pagination, file filtering before pagination. If more_possible, advance by limit. Treat partial as incomplete. File mode reads the whole file into memory. Check format, paths, date range, permissions or upstream setup on failure. The CLI times out after 120 seconds.
+
+## Privacy and media
+
+Default output is aggregated locally. The AI host may receive prompts, arguments and results. Only after explicit informed permission, append --consent --excerpts N (1–100, latest matching records, 500 characters each) and repeated --mask terms. Redaction is imperfect. The flag declares consent, it cannot verify permission. Do not expose confidential text, logs or identifiers.
+
+Optional media requires separately selected ordinary local files. Install Pillow for images, also opencv-python-headless for video, or faster-whisper with an existing local model for speech. Use `python scripts/media.py photo.png --output preview.jpg --consent` or supply a video to sample four frames. Use `python scripts/media.py voice.wav --audio-model /path/to/local-model --consent` for a local transcript. Visual previews are not anonymized. Confirm separately before AI review. No automatic uploads, model downloads or chat sending.
+
+Run `python -X utf8 -m unittest discover -s tests -v`. CI covers synthetic core tests and mocked CLI responses only. For rights concerns use [Issues](https://github.com/yinjiajun223/wechat-history-skill/issues) with public URLs and a description. Never post private data. Verified concerns will be addressed by correction, removal or other appropriate action.
