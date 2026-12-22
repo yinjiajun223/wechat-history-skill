@@ -67,6 +67,11 @@ class TestHistory(unittest.TestCase):
         for secret in ["12345678901", "a@example.net", "wxid_demo", "https://example.org"]:
             self.assertNotIn(secret, history.redact(secret, []))
 
+    def test_consent_allows_large_excerpt_request(self):
+        result = run("--consent", "--excerpts", "101")
+        self.assertEqual(len(result["redacted_excerpts"]), 3)
+        run("--consent", "--excerpts", "200001", ok=False)
+
     def test_csv(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)/"in.csv"

@@ -104,7 +104,7 @@ chat,time,sender_id,sender,content
 
 默认脚本只在本地计算统计，不联网、不采集遥测、不自动发送消息。宿主可能把用户输入、命令参数、统计结果和获准查看的内容发送给模型服务商。外部 CLI 和 AI 宿主各自的日志与留存不由本脚本控制。
 
-首次向模型提供正文前，技能要求明确确认范围和脱敏风险。仅同意后使用 --consent --excerpts N（1–100 条，每条最多 500 字符），可重复 --mask 指定额外别名。下方仅用虚构数据：
+首次向模型提供正文前，技能要求明确确认范围和脱敏风险。仅同意后使用 --consent --excerpts N（1–200000 条，每条最多 500 字符），可重复 --mask 指定额外别名。N 应覆盖本次明确授权的数量范围。请求更大的日期或数量范围前重新确认。下方仅用虚构数据：
 
 ```sh
 python -X utf8 scripts/history.py --file examples/demo.json --chat 演示群 --since 2026-01-01 --until 2026-01-02 --consent --excerpts 2 --mask 公园

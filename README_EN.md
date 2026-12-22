@@ -59,7 +59,7 @@ Dates are inclusive. --limit defaults to 500, --offset skips recent rows. CLI fi
 
 ## Privacy and media
 
-Default output is aggregated locally. The AI host may receive prompts, arguments and results. Only after explicit informed permission, append --consent --excerpts N (1–100, latest matching records, 500 characters each) and repeated --mask terms. Redaction is imperfect. The flag declares consent, it cannot verify permission. Do not expose confidential text, logs or identifiers.
+Default output is aggregated locally. The AI host may receive prompts, arguments and results. Only after explicit informed permission, append --consent --excerpts N (1–200000, latest matching records, 500 characters each) and repeated --mask terms. Set N to the quantity covered by the permission. Confirm again before expanding the date or quantity range. Redaction is imperfect. The flag declares consent, it cannot verify permission. Do not expose confidential text, logs or identifiers.
 
 Optional media requires separately selected ordinary local files. Install Pillow for images, also opencv-python-headless for video, or faster-whisper with an existing local model for speech. Use `python scripts/media.py photo.png --output preview.jpg --consent` or supply a video to sample four frames. Use `python scripts/media.py voice.wav --audio-model /path/to/local-model --consent` for a local transcript. Visual previews are not anonymized. Confirm separately before AI review. No automatic uploads, model downloads or chat sending.
 
