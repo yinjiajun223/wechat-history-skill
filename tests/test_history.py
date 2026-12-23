@@ -67,6 +67,43 @@ class TestHistory(unittest.TestCase):
         for secret in ["12345678901", "a@example.net", "wxid_demo", "https://example.org"]:
             self.assertNotIn(secret, history.redact(secret, []))
 
+    def test_redaction_placeholders_are_not_remasked(self):
+        text = "a@example.net https://example.org wxid_demo 12345678901"
+        self.assertEqual(history.redact(text, ["a", "wxid_demo"]),
+                         "[private] [private] [private] [number]")
+
+    def test_identity_and_query_metadata(self):
+        payload = {"chat": "Demo", "username": "unique", "offset": 0,
+                   "messages": ["[2026-01-01 10:00] Sam: hello",
+                                "[2026-01-01 10:01] Lee: hi"]}
+        with patch.object(history, "external", return_value=payload), \
+                patch.object(history, "cli_command", return_value="wechat-cli"):
+            args = history.argparse.Namespace(file=None, chat="unique", mask=[],
+                since="2026-01-01", until="2026-01-02", limit=2, offset=0,
+                self_id="missing", keyword="hello", excerpts=0)
+            result = history.summarize(args)
+        self.assertEqual(result["identity_mode"], "display_labels")
+        self.assertEqual(result["query"]["source"], "wechat-cli")
+        self.assertIn("unverified_sender_labels", result["warnings"])
+        self.assertIn("self_id_unmatched", result["warnings"])
+        self.assertIn("keyword_scoped_to_page", result["warnings"])
+        self.assertEqual(result["next_offset"], 2)
+        self.assertIn("more_pages", result["warnings"])
+
+    def test_doctor_reports_file_mode_without_cli(self):
+        with patch.object(history, "cli_command", return_value=None):
+            result = history.doctor_status()
+        self.assertTrue(result["python_supported"])
+        self.assertFalse(result["cli_detected"])
+        self.assertTrue(result["files_supported"])
+        self.assertIn("wechat_cli_not_found", result["warnings"])
+
+    def test_cli_timeout_has_recovery_message(self):
+        with patch.object(history.subprocess, "run",
+                          side_effect=subprocess.TimeoutExpired("wechat-cli", 120)):
+            with self.assertRaisesRegex(history.RequestError, "timed out"):
+                history.external("Demo", "2026-01-01", "2026-01-02", 2, 0, "wechat-cli")
+
     def test_consent_allows_large_excerpt_request(self):
         result = run("--consent", "--excerpts", "101")
         self.assertEqual(len(result["redacted_excerpts"]), 3)
@@ -84,8 +121,12 @@ class TestHistory(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"out.html"
             run("--report", str(path), "--excerpts", "1", "--consent")
-            self.assertNotIn("我带水", path.read_text(encoding="utf-8"))
-            run("--report", str(path), ok=False)
+            report = path.read_text(encoding="utf-8")
+            self.assertNotIn("我带水", report)
+            self.assertIn("时间范围", report)
+            self.assertIn("身份状态", report)
+            self.assertIn("scope=\"row\"", report)
+            self.assertIn(b"Report already exists", run("--report", str(path), ok=False))
 
     def test_cli_contract(self):
         payload = {"chat":"Demo", "is_group":False, "count":2, "offset":0,

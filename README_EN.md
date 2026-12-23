@@ -37,7 +37,7 @@ python -X utf8 scripts/history.py --doctor
 python -X utf8 scripts/history.py --file examples/demo.json --chat 演示群 --since 2026-01-01 --until 2026-01-02 --report demo.html
 ```
 
-Expect three records over two days. Open demo.html locally for sender, month and hour charts. Reports are aggregate only, never overwritten. Remove just the installed skill directory to uninstall.
+Expect three records over two days. Open demo.html locally for sender, month and hour charts. The report includes the query scope and completeness warnings, while the command result includes the output path. Reports are aggregate only and are never overwritten. Remove just the installed skill directory to uninstall.
 
 ## Data sources
 
@@ -55,7 +55,15 @@ The v1.0.0 release package passed a read-only test in one authorized Windows WeC
 
 This manual test is separate from CI and covers only the Windows setup and versions above. Live WeChat queries on macOS and Linux and AI host integration remain untested.
 
-Dates are inclusive. --limit defaults to 500, --offset skips recent rows. CLI filtering by --keyword occurs after pagination, file filtering before pagination. If more_possible, advance by limit. Treat partial as incomplete. File mode reads the whole file into memory. Check format, paths, date range, permissions or upstream setup on failure. The CLI times out after 120 seconds.
+Dates are inclusive. --limit defaults to 500, --offset skips recent rows. CLI filtering by --keyword occurs after pagination, while file filtering happens before pagination. A page can therefore return zero matching rows while a later page still has matches. In that case `warnings` includes `keyword_scoped_to_page`. If `more_pages` appears, continue with the returned `next_offset`. Treat `partial_data` as incomplete. File mode reads the whole file into memory. Check format, paths, date range, permissions or upstream setup on failure. The CLI times out after 120 seconds.
+
+### Result metadata
+
+The JSON result includes a `query` object with the chat, date range, keyword and pagination settings. `identity_mode` describes the available sender identity source. `stable_sender_count`, `label_sender_count` and `unknown_sender_count` count stable IDs, unverified display labels and missing senders. `self_id_provided` and `self_id_matched` describe whether the confirmed `--self-id` matched a stable sender ID. `next_offset` is the recommended offset for the next page.
+
+`warnings` is an array of machine-readable codes. Common values are `unverified_sender_labels`, `unknown_senders`, `self_id_unmatched`, `keyword_scoped_to_page`, `partial_data` and `more_pages`. `labelN` values are local aliases for the current result page and cannot be joined across separate pages. A warning must be reflected in the user-facing summary before interpreting counts or claiming completeness.
+
+When `--report` is supplied, the JSON result also includes `report_path`. Reports always use a new path and never overwrite an existing file.
 
 ## Privacy and media
 
