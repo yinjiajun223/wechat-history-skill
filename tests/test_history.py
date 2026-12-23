@@ -147,3 +147,34 @@ class TestHistory(unittest.TestCase):
             proc.return_value.returncode = 2
             with self.assertRaises(ValueError):
                 history.external("Demo","2026-01-01","2026-01-02",2,0,"wechat-cli")
+
+    def test_structured_cli_messages_are_preferred(self):
+        payload = {"chat": "Demo", "username": "Demo", "offset": 0,
+                   "count": 1,
+                   "messages": ["[2026-01-01 10:00] Wrong: text"],
+                   "messages_structured": [{"time": "2026-01-01 10:00",
+                                             "sender_id": "wxid_demo",
+                                             "sender": "Sam", "content": "text"}]}
+        with patch.object(history, "external", return_value=payload), \
+                patch.object(history, "cli_command", return_value="wechat-cli"):
+            args = history.argparse.Namespace(file=None, chat="Demo", mask=[],
+                since="2026-01-01", until="2026-01-02", limit=1, offset=0,
+                self_id="wxid_demo", keyword=None, excerpts=0)
+            result = history.summarize(args)
+        self.assertEqual(result["senders"], {"self": 1})
+        self.assertEqual(result["identity_mode"], "stable_ids")
+        self.assertTrue(result["self_id_matched"])
+
+    def test_sender_names_are_opt_in(self):
+        payload = {"chat": "Demo", "username": "Demo", "offset": 0,
+                   "count": 1, "messages_structured": [{
+                       "time": "2026-01-01 10:00", "sender_id": "wxid_demo",
+                       "sender": "Sam", "content": "text"}]}
+        with patch.object(history, "external", return_value=payload), \
+                patch.object(history, "cli_command", return_value="wechat-cli"):
+            args = history.argparse.Namespace(file=None, chat="Demo", mask=[],
+                since="2026-01-01", until="2026-01-02", limit=1, offset=0,
+                self_id="wxid_demo", keyword=None, excerpts=0, show_senders=True)
+            result = history.summarize(args)
+        self.assertEqual(result["senders"], {"Sam": 1})
+        self.assertEqual(result["sender_legend"]["self"]["sender_id"], "wxid_demo")

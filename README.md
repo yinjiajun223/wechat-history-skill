@@ -95,11 +95,12 @@ chat,time,sender_id,sender,content
 演示群,2026-01-01 08:31,b,小乙,好
 ```
 
-- 必填 time、content。建议提供字符串 sender_id 与显示名 sender。通过 --self-id 指定你确认的本人标识。idN 为结构化标识代号，labelN 为未经核实的昵称代号，unverified 为未知。昵称可能重名，带冒号的行可能被误分，匿名编号不能跨页合并。
+- 必填 time、content。建议提供字符串 sender_id 与显示名 sender。外部 CLI 若返回 `messages_structured`，技能会优先使用其中的结构化消息。通过 --self-id 指定你确认的本人标识。idN 为结构化标识代号，labelN 为未经核实的昵称代号，unverified 为未知。昵称可能重名，带冒号的行可能被误分，匿名编号不能跨页合并。
 - --since 和 --until 均包含当天。--limit 默认 500，最大 200000。--offset 从最近一页向前跳过记录。输出按时间升序。文件模式读入整个文件后筛选再分页。外部 CLI 先分页再过滤关键词，可能返回零条且仍有前页，此时 `warnings` 会包含 `keyword_scoped_to_page`。
 - 结果中的 `identity_mode` 表示身份来源，`stable_sender_count`、`label_sender_count` 和 `unknown_sender_count` 分别统计稳定 ID、未核实昵称和未知发送者。`self_id_provided` 与 `self_id_matched` 说明 `--self-id` 是否提供且命中。`query` 保存会话、日期、关键词、分页参数和数据源，便于核对报告对应的查询。
 - `warnings` 是机器可读的警告代码数组。常见代码包括 `unverified_sender_labels`、`unknown_senders`、`self_id_unmatched`、`keyword_scoped_to_page`、`partial_data` 和 `more_pages`。`more_pages` 出现时使用返回的 `next_offset` 继续查询。`partial_data` 出现时不能声称数据完整。不要重复累计重叠页。hours 从 0 点到 23 点，adjacent_sender_changes 是当前结果相邻已标注发言者变化次数，不能用作回复率或亲密度。
 - 指定 `--report` 后，JSON 结果会增加 `report_path`。报告文件始终使用新路径，不覆盖已有文件。
+- 用户明确要求查看参与者名称时使用 `--show-senders`。该模式会显示数据源返回的昵称，并在 `sender_legend` 中保留对应的 sender_id；重名和未核实昵称仍需人工确认。默认模式继续使用匿名别名。
 - 错误时先按错误提示检查路径、UTF-8、字段类型、日期、同名报告和上游配置。CLI 超时为 120 秒，可缩小日期范围或降低 --limit。报告不会覆盖旧文件，请指定新的 `.html` 路径。不要提交真实聊天、令牌或完整日志排错。
 
 ## 5. 隐私与 AI 边界

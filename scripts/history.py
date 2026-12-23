@@ -66,7 +66,7 @@ def unpack(payload, chat):
         return payload, None, False
     require(isinstance(payload, dict), "Expected JSON object or array.")
     require(chat in (payload.get("chat"), payload.get("username")), "Chat mismatch; use exact name or ID.")
-    rows = payload.get("messages")
+    rows = payload.get("messages_structured", payload.get("messages"))
     require(isinstance(rows, list) and payload.get("count", len(rows)) == len(rows),
             "Invalid message array or inconsistent count.")
     return rows, payload.get("is_group"), bool(payload.get("failures"))
@@ -151,7 +151,12 @@ def read(args):
             continue
         if args.keyword and args.keyword.casefold() not in content.casefold():
             continue
-        data.append((stamp, sender, content, stable))
+        display_sender = ""
+        if isinstance(row, dict):
+            display_sender = row.get("sender") or ""
+        elif not stable:
+            display_sender = sender
+        data.append((stamp, sender, content, stable, display_sender))
     data.sort(key=lambda v: v[0])
     if args.file:
         last = len(data) - args.offset
@@ -166,10 +171,12 @@ def summarize(args):
     data, names, group, partial, more, scanned = read(args)
     aliases, people, months, hours = {}, collections.Counter(), collections.Counter(), [0]*24
     stable_senders, label_senders = set(), set()
+    display_senders = getattr(args, "show_senders", False)
+    display_keys, sender_legend = {}, {}
     turns, previous, unknown_messages = 0, None, 0
     self_id_matched = False
     excerpts = collections.deque(maxlen=args.excerpts) if args.excerpts else None
-    for stamp, sender, content, stable in data:
+    for stamp, sender, content, stable, display_sender in data:
         if not sender:
             who = UNKNOWN
             unknown_messages += 1
@@ -182,14 +189,23 @@ def summarize(args):
             prefix = "id" if stable else "label"
             who = aliases.setdefault(key, prefix + str(len(aliases)+1))
             (stable_senders if stable else label_senders).add(sender)
-        people[who] += 1
+        output_who = who
+        if display_senders and display_sender:
+            output_who = display_sender
+            previous_owner = display_keys.get(output_who)
+            if previous_owner and previous_owner != who:
+                output_who = f"{display_sender} [{who}]"
+            display_keys.setdefault(output_who, who)
+            sender_legend.setdefault(who, dict(sender_id=sender if stable else "",
+                                                sender=display_sender, verified=stable))
+        people[output_who] += 1
         if previous and previous != who and UNKNOWN not in (previous, who):
             turns += 1
         previous = who
         months[stamp.strftime("%Y-%m")] += 1
         hours[stamp.hour] += 1
         if excerpts is not None:
-            excerpts.append(dict(time=stamp.isoformat(" ", "minutes"), sender=who,
+            excerpts.append(dict(time=stamp.isoformat(" ", "minutes"), sender=output_who,
                                  content=redact(content, names)[:500]))
 
     if stable_senders and not label_senders and not unknown_messages:
@@ -223,6 +239,7 @@ def summarize(args):
         adjacent_sender_changes=turns, months=months, hours=hours,
         query=dict(chat=args.chat, since=args.since, until=args.until,
                    keyword=args.keyword, limit=args.limit, offset=args.offset,
+                   show_senders=display_senders,
                    source="file" if args.file else "wechat-cli"),
         identity_mode=identity_mode,
         stable_sender_count=len(stable_senders),
@@ -233,6 +250,8 @@ def summarize(args):
         warnings=warnings,
         generated_at=dt.datetime.now().astimezone().isoformat(timespec="seconds"),
     )
+    if display_senders:
+        result["sender_legend"] = sender_legend
     if excerpts is not None:
         result["redacted_excerpts"] = list(excerpts)
     return result
@@ -342,7 +361,8 @@ def main():
               "  python scripts/history.py --doctor\n"
               "  python scripts/history.py --file examples/demo.json --chat 演示群 "
               "--since 2026-01-01 --until 2026-01-02 --report demo.html\n"
-              "  --excerpts requires --consent and an explicit privacy decision.")
+              "  --excerpts requires --consent and an explicit privacy decision.\n"
+              "  --show-senders displays sender names returned by the data source.")
     ap = argparse.ArgumentParser(description=__doc__, epilog=epilog,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--doctor", action="store_true", help="检查 Python、文件模式和 wechat-cli 可用性")
@@ -354,6 +374,8 @@ def main():
     ap.add_argument("--offset", type=int, default=0, help="从最新结果跳过的消息数，默认 0")
     ap.add_argument("--limit", type=int, default=500, help="每页最多读取的消息数，默认 500")
     ap.add_argument("--self-id", help="仅填写已确认的 sender_id，用于标记本人")
+    ap.add_argument("--show-senders", action="store_true",
+                    help="显示数据源返回的发送者名称，名称仍可能重名或未核实")
     ap.add_argument("--mask", action="append", default=[], help="额外脱敏词，可重复指定")
     ap.add_argument("--report", type=Path, help="写入新的 HTML 报告文件，不覆盖已有文件")
     ap.add_argument("--excerpts", type=int, default=0, help="获准后最多输出的脱敏正文条数")

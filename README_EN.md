@@ -41,7 +41,7 @@ Expect three records over two days. Open demo.html locally for sender, month and
 
 ## Data sources
 
-Use one UTF-8 CSV or JSON file per conversation. See [sample](examples/demo.json). An array of objects also works. Required fields are time (local YYYY-MM-DD HH:MM with optional seconds) and content. Optional fields are chat, sender and string sender_id. Use --self-id only for a confirmed ID. Nickname labels may collide. Unknown authors remain unverified. Do not combine aliases across pages.
+Use one UTF-8 CSV or JSON file per conversation. See [sample](examples/demo.json). An array of objects also works. Required fields are time (local YYYY-MM-DD HH:MM with optional seconds) and content. Optional fields are chat, sender and string sender_id. For live CLI responses, `messages_structured` takes precedence when present. Use --self-id only for a confirmed ID. Nickname labels may collide. Unknown authors remain unverified. Do not combine aliases across pages.
 
 Alternatively omit --file to call a separately installed, trusted, authorized [TheRaptors-style CLI](https://github.com/TheRaptors/wechat-cli) via PATH. Check `wechat-cli history --help` for --format json, --start-time, --end-time, --limit and --offset. Use an exact name or unique ID. The adapter targets the 0.2.6 source interface, not wx, and rejects shell wrappers on Windows. Detection checks presence only. This skill does not initialize accounts, access keys or bundle third-party software.
 
@@ -64,6 +64,8 @@ The JSON result includes a `query` object with the chat, date range, keyword and
 `warnings` is an array of machine-readable codes. Common values are `unverified_sender_labels`, `unknown_senders`, `self_id_unmatched`, `keyword_scoped_to_page`, `partial_data` and `more_pages`. `labelN` values are local aliases for the current result page and cannot be joined across separate pages. A warning must be reflected in the user-facing summary before interpreting counts or claiming completeness.
 
 When `--report` is supplied, the JSON result also includes `report_path`. Reports always use a new path and never overwrite an existing file.
+
+Use `--show-senders` only when the user explicitly asks to see participant names. It displays names returned by the data source and adds a `sender_legend` with the corresponding sender IDs. Duplicate names and unverified labels still require confirmation. The default mode keeps anonymous aliases.
 
 ## Privacy and media
 
