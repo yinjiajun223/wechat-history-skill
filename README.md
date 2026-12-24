@@ -73,7 +73,7 @@ python -X utf8 scripts/history.py --file examples/demo.json --chat 演示群 --s
 python -X utf8 scripts/history.py --chat "读书小组" --since 2026-01-01 --until 2026-01-31 --keyword "书单" --limit 500 --offset 0
 ```
 
-程序只调用 history。返回会话名或标识不符合预期、时间越界、超时或格式不支持时停止。外部 CLI 返回的昵称只是线索，不能保证区分重名。
+程序只调用 history。返回会话名或标识不符合预期、时间越界、超时或格式不支持时停止。返回 `messages_structured` 的当前 CLI 可提供稳定 sender_id。旧版 CLI 仍可用，但发送者只能作为未核实标签。外部 CLI 返回的昵称只是线索，不能保证区分重名。
 
 ### Windows 实机验证
 
@@ -101,6 +101,7 @@ chat,time,sender_id,sender,content
 - `warnings` 是机器可读的警告代码数组。常见代码包括 `unverified_sender_labels`、`unknown_senders`、`self_id_unmatched`、`keyword_scoped_to_page`、`partial_data` 和 `more_pages`。`more_pages` 出现时使用返回的 `next_offset` 继续查询。`partial_data` 出现时不能声称数据完整。不要重复累计重叠页。hours 从 0 点到 23 点，adjacent_sender_changes 是当前结果相邻已标注发言者变化次数，不能用作回复率或亲密度。
 - 指定 `--report` 后，JSON 结果会增加 `report_path`。报告文件始终使用新路径，不覆盖已有文件。
 - 用户明确要求查看参与者名称时使用 `--show-senders`。该模式会显示数据源返回的昵称，并在 `sender_legend` 中保留对应的 sender_id；重名和未核实昵称仍需人工确认。默认模式继续使用匿名别名。
+- 取得单独媒体授权后可使用 `--media --consent` 请求外部 CLI 返回本地媒体路径。结果中的 `media_items` 只记录数据源提供的路径，不会自动读取或上传附件。
 - 错误时先按错误提示检查路径、UTF-8、字段类型、日期、同名报告和上游配置。CLI 超时为 120 秒，可缩小日期范围或降低 --limit。报告不会覆盖旧文件，请指定新的 `.html` 路径。不要提交真实聊天、令牌或完整日志排错。
 
 ## 5. 隐私与 AI 边界
@@ -117,11 +118,12 @@ python -X utf8 scripts/history.py --file examples/demo.json --chat 演示群 --s
 
 ## 6. 可选媒体
 
-仅对用户明确选择的普通本地文件启用，无法直接读取未导出的微信加密附件。请在独立虚拟环境中按需安装 Pillow、opencv-python-headless 或 faster-whisper。音频需已有本地兼容模型目录，程序禁止自动下载。图片缩略图、视频四帧拼图都包含原始视觉信息，需指定新文件并单独确认是否允许交给视觉模型。抽帧不解释音轨。转写文本输出到终端，可能识别错误。
+仅对用户明确选择的普通本地文件启用。`media.py` 可解码旧版单字节 XOR 微信 `.dat` 图片。新版 V2 `.dat` 需要额外的 AES 密钥，程序不会读取或猜测密钥。无法直接读取未导出的微信加密附件。请在独立虚拟环境中按需安装 Pillow、opencv-python-headless 或 faster-whisper。音频需已有本地兼容模型目录，程序禁止自动下载。图片缩略图、视频四帧拼图都包含原始视觉信息，需指定新文件并单独确认是否允许交给视觉模型。抽帧不解释音轨。转写文本输出到终端，可能识别错误。
 
 ```sh
 python -m pip install Pillow opencv-python-headless
 python scripts/media.py photo.png --output preview.jpg --consent
+python scripts/media.py photo.dat --output preview.jpg --consent
 python scripts/media.py clip.mp4 --output frames.jpg --consent
 python -m pip install faster-whisper
 python scripts/media.py voice.wav --audio-model "/path/to/local-model" --mask 示例名 --consent

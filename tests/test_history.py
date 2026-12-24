@@ -140,7 +140,7 @@ class TestHistory(unittest.TestCase):
             data, group, partial = history.unpack(got,"Demo")
             self.assertTrue(partial)
             self.assertFalse(group)
-            self.assertEqual(history.parse(data[0])[1:], ("Sam","hi\nok",False))
+            self.assertEqual(history.parse(data[0])[1:], ("Sam","hi\nok",False,""))
             self.assertEqual(history.parse(data[1])[1],"")
             with self.assertRaises(ValueError):
                 history.unpack(got, "Elsewhere")
@@ -178,3 +178,19 @@ class TestHistory(unittest.TestCase):
             result = history.summarize(args)
         self.assertEqual(result["senders"], {"Sam": 1})
         self.assertEqual(result["sender_legend"]["self"]["sender_id"], "wxid_demo")
+
+    def test_media_paths_are_opt_in(self):
+        payload = {"chat": "Demo", "username": "Demo", "offset": 0,
+                   "count": 1, "messages_structured": [{
+                       "time": "2026-01-01 10:00", "sender_id": "wxid_demo",
+                       "sender": "Sam", "content": "[图片] C:\\private\\image.dat",
+                       "media_path": "C:\\private\\image.dat"}]}
+        with patch.object(history, "external", return_value=payload), \
+                patch.object(history, "cli_command", return_value="wechat-cli"):
+            args = history.argparse.Namespace(file=None, chat="Demo", mask=[],
+                since="2026-01-01", until="2026-01-02", limit=1, offset=0,
+                self_id=None, keyword=None, excerpts=0, show_senders=True,
+                media=True, consent=True)
+            result = history.summarize(args)
+        self.assertTrue(result["query"]["media"])
+        self.assertEqual(result["media_items"][0]["path"], "C:\\private\\image.dat")

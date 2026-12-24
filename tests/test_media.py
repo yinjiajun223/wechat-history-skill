@@ -124,6 +124,25 @@ class TestMediaSuccessOutput(unittest.TestCase):
             self.assertEqual(captured.getvalue().strip(), '{"preview":true}')
             self.assertTrue(output.is_file())
 
+    def test_wechat_dat_image_is_decoded(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow is optional")
+        with tempfile.TemporaryDirectory() as tmp:
+            source_png = Path(tmp) / "source.png"
+            source_dat = Path(tmp) / "source.dat"
+            output = Path(tmp) / "preview.jpg"
+            Image.new("RGB", (2, 1), (0, 255, 0)).save(source_png, format="PNG")
+            key = 0x5A
+            source_dat.write_bytes(bytes(value ^ key for value in source_png.read_bytes()))
+            captured = io.StringIO()
+            with contextlib.redirect_stdout(captured):
+                media.process(arguments(source_dat, output=output))
+            self.assertEqual(captured.getvalue().strip(), '{"preview":true}')
+            with Image.open(output) as preview:
+                self.assertEqual(preview.size, (2, 1))
+
 
 if __name__ == "__main__":
     unittest.main()

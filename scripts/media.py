@@ -1,5 +1,6 @@
 """Explicit local files only. No automatic downloads or external API calls."""
 import argparse
+import io
 import json
 from pathlib import Path
 import sys
@@ -13,9 +14,42 @@ class MediaError(ValueError):
         self.code = code
 
 
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+IMAGE_SUFFIXES = {".dat", ".jpg", ".jpeg", ".png", ".webp"}
 VIDEO_SUFFIXES = {".mp4", ".mov", ".avi", ".mkv"}
 AUDIO_SUFFIXES = {".aac", ".flac", ".m4a", ".mp3", ".ogg", ".opus", ".wav", ".webm", ".wma"}
+
+WECHAT_IMAGE_SIGNATURES = (
+    b"\xff\xd8\xff",       # JPEG
+    b"\x89PNG\r\n\x1a\n",  # PNG
+    b"GIF87a",
+    b"GIF89a",
+    b"RIFF",                # WEBP, validated below
+)
+
+
+def _decode_wechat_dat(path):
+    """Decode a WeChat image attachment encrypted with a one-byte XOR key."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        raise media_error("image_decode")
+    if len(data) < 12:
+        raise media_error("image_decode")
+    for signature in WECHAT_IMAGE_SIGNATURES:
+        key = data[0] ^ signature[0]
+        header = bytes(value ^ key for value in data[:12])
+        if not header.startswith(signature):
+            continue
+        if signature == b"RIFF" and header[8:12] != b"WEBP":
+            continue
+        return bytes(value ^ key for value in data)
+    raise media_error("image_decode")
+
+
+def _open_image(path, image_module):
+    if path.suffix.lower() == ".dat":
+        return image_module.open(io.BytesIO(_decode_wechat_dat(path)))
+    return image_module.open(path)
 
 
 def media_error(code):
@@ -105,7 +139,7 @@ def process(args):
         except (ImportError, ModuleNotFoundError):
             raise media_error("dependency_image")
         try:
-            with Image.open(args.input) as src:
+            with _open_image(args.input, Image) as src:
                 out = ImageOps.exif_transpose(src).convert("RGB")
                 out.thumbnail((1280, 1280))
         except Exception:

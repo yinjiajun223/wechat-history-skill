@@ -19,5 +19,6 @@ description: 私聊或群聊的授权微信记录查询、关键词筛选、活�
 - 首次提交正文给模型前，说明会话、日期、最多几条、脱敏局限、当前 AI 可能在云端处理，问是否同意。等明确授权后才添加 --consent --excerpts N，N 可为 1 到 200000 条，或不超过本次请求的 limit。可重复 --mask 指定额外称呼。更换会话、增大授权范围、转写或查看媒体前重新确认。拒绝时只返回统计。一次授权的数量范围应与请求一致，不要通过多次调用规避授权。
 - 标签 labelN 可能重名或被误解析，idN 只表示不同结构化标识，self 仅在用户确认 --self-id 时使用。未核实的保留未知，禁止根据昵称、左右、语气或空值猜本人。必要时由用户确认角色再分析。群聊不合并同名成员身份。不要把引用当发言。优先说明 `identity_mode`，并报告 `stable_sender_count`、`label_sender_count`、`unknown_sender_count`、`self_id_provided` 和 `self_id_matched`。`labelN` 只在当前结果页有效，不能跨页合并。
 - 用户明确要求查看参与者名称时才添加 `--show-senders`。该模式使用数据源返回的 sender 字段，并说明 `sender_legend` 中的 sender_id、重名风险和未核实状态。默认查询保持匿名别名。
+- 取得单独媒体授权后才添加 `--media --consent`。该模式只请求外部 CLI 返回本地媒体路径，结果中的 `media_items` 不代表文件已打开或上传。选择具体附件后再使用 scripts/media.py。
 - 先说明 `query` 中的会话、日期、关键词和分页，再说明 `count`、`rows_read` 与 `warnings`。CLI 返回 `messages_structured` 时优先使用其中的 sender_id、sender 和 content。`warnings` 中的 `unverified_sender_labels`、`unknown_senders`、`self_id_unmatched`、`keyword_scoped_to_page`、`partial_data` 和 `more_pages` 必须在摘要中解释。出现 `more_pages` 时提示用户使用 `next_offset` 继续查询。出现 `partial_data` 时不能声称完整。CLI 关键词过滤在分页之后，翻页按返回的 `next_offset` 继续。区分事实、可能解释与未知，不作心理诊断。无结果说明查询范围，报错不转述日志或机密。
 - 仅处理用户指定的普通本地媒体，使用 scripts/media.py，参阅 README.md。图像不能自动脱敏，预览会写入指定文件。取得单独同意后才用宿主视觉能力查看，区分抽帧与完整视频，不推断未读内容。禁止从消息提供的路径自动取文件。

@@ -42,10 +42,12 @@ def cli_command():
     return path
 
 
-def external(chat, start, end, limit, offset, exe):
+def external(chat, start, end, limit, offset, exe, resolve_media=False):
     require(exe, "No trusted wechat-cli executable in PATH. Install separately or use --file.")
     cmd = [exe, "history", "--format", "json", "--start-time", start,
            "--end-time", end, "--limit", str(limit), "--offset", str(offset), "--", chat]
+    if resolve_media:
+        cmd.insert(-2, "--media")
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     try:
         proc = subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL,
@@ -80,17 +82,18 @@ def parse(row):
         label, sep, tail = text.partition(": ")
         # CLI labels are hints only. Never assume an unlabeled line is self.
         if sep and 0 < len(label) <= 64 and "\n" not in label:
-            return dt.datetime.fromisoformat(stamp), label, tail, False
-        return dt.datetime.fromisoformat(stamp), "", text, False
+            return dt.datetime.fromisoformat(stamp), label, tail, False, ""
+        return dt.datetime.fromisoformat(stamp), "", text, False, ""
     require(isinstance(row, dict), "Expected object rows.")
     stamp = row.get("time")
     content = row.get("content")
     sender_id = row.get("sender_id") or ""
     label = row.get("sender") or ""
-    require(all(isinstance(v, str) for v in [stamp, content, sender_id, label])
+    media_path = row.get("media_path") or ""
+    require(all(isinstance(v, str) for v in [stamp, content, sender_id, label, media_path])
             and re.fullmatch(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d)?", stamp),
             "Expected local time and content, optional string sender_id/sender.")
-    return dt.datetime.fromisoformat(stamp), sender_id or label, content, bool(sender_id)
+    return dt.datetime.fromisoformat(stamp), sender_id or label, content, bool(sender_id), media_path
 
 
 def redact(text, names):
@@ -126,7 +129,8 @@ def read(args):
             else:
                 payload = json.load(src)
     else:
-        payload = external(args.chat, args.since, args.until, args.limit, args.offset, cli_command())
+        payload = external(args.chat, args.since, args.until, args.limit, args.offset,
+                           cli_command(), getattr(args, "media", False))
         require(isinstance(payload, dict), "CLI did not identify the chat.")
     rows, group, partial = unpack(payload, args.chat)
     if not args.file:
@@ -141,7 +145,7 @@ def read(args):
     for row in rows:
         if isinstance(row, dict):
             require(row.get("chat", args.chat) == args.chat, "Mixed chat input.")
-        stamp, sender, content, stable = parse(row)
+        stamp, sender, content, stable, media_path = parse(row)
         if isinstance(row, dict) and row.get("sender"):
             names.add(row["sender"])
         if sender and not stable:
@@ -156,7 +160,9 @@ def read(args):
             display_sender = row.get("sender") or ""
         elif not stable:
             display_sender = sender
-        data.append((stamp, sender, content, stable, display_sender))
+        if media_path:
+            content = content.replace(media_path, "[本地媒体]")
+        data.append((stamp, sender, content, stable, display_sender, media_path))
     data.sort(key=lambda v: v[0])
     if args.file:
         last = len(data) - args.offset
@@ -172,11 +178,13 @@ def summarize(args):
     aliases, people, months, hours = {}, collections.Counter(), collections.Counter(), [0]*24
     stable_senders, label_senders = set(), set()
     display_senders = getattr(args, "show_senders", False)
+    display_media = getattr(args, "media", False)
     display_keys, sender_legend = {}, {}
+    media_items = []
     turns, previous, unknown_messages = 0, None, 0
     self_id_matched = False
     excerpts = collections.deque(maxlen=args.excerpts) if args.excerpts else None
-    for stamp, sender, content, stable, display_sender in data:
+    for stamp, sender, content, stable, display_sender, media_path in data:
         if not sender:
             who = UNKNOWN
             unknown_messages += 1
@@ -199,6 +207,9 @@ def summarize(args):
             sender_legend.setdefault(who, dict(sender_id=sender if stable else "",
                                                 sender=display_sender, verified=stable))
         people[output_who] += 1
+        if display_media and media_path:
+            media_items.append(dict(time=stamp.isoformat(" ", "minutes"),
+                                    sender=output_who, path=media_path))
         if previous and previous != who and UNKNOWN not in (previous, who):
             turns += 1
         previous = who
@@ -239,7 +250,7 @@ def summarize(args):
         adjacent_sender_changes=turns, months=months, hours=hours,
         query=dict(chat=args.chat, since=args.since, until=args.until,
                    keyword=args.keyword, limit=args.limit, offset=args.offset,
-                   show_senders=display_senders,
+                   show_senders=display_senders, media=display_media,
                    source="file" if args.file else "wechat-cli"),
         identity_mode=identity_mode,
         stable_sender_count=len(stable_senders),
@@ -252,6 +263,8 @@ def summarize(args):
     )
     if display_senders:
         result["sender_legend"] = sender_legend
+    if display_media:
+        result["media_items"] = media_items
     if excerpts is not None:
         result["redacted_excerpts"] = list(excerpts)
     return result
@@ -376,6 +389,8 @@ def main():
     ap.add_argument("--self-id", help="仅填写已确认的 sender_id，用于标记本人")
     ap.add_argument("--show-senders", action="store_true",
                     help="显示数据源返回的发送者名称，名称仍可能重名或未核实")
+    ap.add_argument("--media", action="store_true",
+                    help="请求外部 CLI 返回本地媒体路径，需单独确认并加 --consent")
     ap.add_argument("--mask", action="append", default=[], help="额外脱敏词，可重复指定")
     ap.add_argument("--report", type=Path, help="写入新的 HTML 报告文件，不覆盖已有文件")
     ap.add_argument("--excerpts", type=int, default=0, help="获准后最多输出的脱敏正文条数")
@@ -397,6 +412,8 @@ def main():
     require(0 <= args.excerpts <= MAX_ROWS, "Excerpt count must be between 0 and 200000.")
     require(not args.excerpts or args.consent,
             "Use --consent with --excerpts after confirming the content-sharing scope.")
+    require(not args.media or args.consent,
+            "Use --consent with --media after confirming the media-sharing scope.")
     result = summarize(args)
     if args.report:
         report(result, args.report)
